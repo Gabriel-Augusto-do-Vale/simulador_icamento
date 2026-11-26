@@ -1,0 +1,13 @@
+# dependências para gerar o .exe (Windows). Sem uvicorn[standard]: no Windows o servidor usa h11/asyncio.
+fastapi==0.141.1
+uvicorn==0.46.0
+SQLAlchemy==2.0.54
+pydantic==2.13.3
+pydantic-settings==2.14.2
+email-validator>=2.2
+PyJWT[crypto]==2.15.1
+cryptography==50.0.2
+argon2-cffi==25.1.0
+reportlab==4.4.10
+tzdata>=2024.1
+pyinstaller>=6.10

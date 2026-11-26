@@ -1,0 +1,89 @@
+@startuml
+!include _estilo.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorBorderColor #0F172A
+skinparam actorBackgroundColor #FDE68A
+skinparam usecaseBorderColor #475569
+skinparam usecaseBackgroundColor #F8FAFC
+skinparam usecaseFontSize 11
+skinparam packageBorderColor #94A3B8
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageFontStyle bold
+skinparam rectangleBorderColor #0F172A
+skinparam rectangleFontStyle bold
+
+actor "Usuário\n(engenheiro / técnico)" as U
+actor "Usuário convidado" as C
+actor "Administrador" as A
+
+rectangle "Simulador de Içamento" {
+  package "Acesso" {
+    usecase "UC01 Autenticar-se" as UC01
+    usecase "UC02 Trocar senha" as UC02
+    usecase "UC03 Encerrar sessão" as UC03
+  }
+  package "Projetos" {
+    usecase "UC04 Criar projeto" as UC04
+    usecase "UC05 Listar e buscar projetos" as UC05
+    usecase "UC06 Abrir projeto" as UC06
+    usecase "UC07 Salvar projeto" as UC07
+    usecase "UC08 Duplicar projeto" as UC08
+    usecase "UC09 Excluir projeto" as UC09
+    usecase "UC20 Gerar relatório PDF" as UC20
+  }
+  package "Simulação" {
+    usecase "UC10 Simular içamento" as UC10
+    usecase "UC11 Selecionar marca/modelo\ne configuração da lança" as UC11
+    usecase "UC12 Posicionar guindaste e carga\n(arrastar no 3D ou digitar)" as UC12
+    usecase "UC13 Informar dados da carga\n(peso, dimensões, alturas)" as UC13
+    usecase "UC14 Calcular capacidade\npela tabela de carga" as UC14
+    usecase "UC15 Visualizar situação,\nmedidor e mapa de capacidade" as UC15
+  }
+  package "Compartilhamento" {
+    usecase "UC16 Compartilhar projeto\n(pode ver / pode editar)" as UC16
+    usecase "UC17 Alterar ou remover acesso" as UC17
+    usecase "UC18 Acessar projeto compartilhado" as UC18
+    usecase "UC19 Sair de projeto compartilhado" as UC19
+  }
+  package "Administração" {
+    usecase "UC21 Cadastrar usuário" as UC21
+    usecase "UC22 Ativar/desativar usuário\ne alterar perfil" as UC22
+    usecase "UC23 Redefinir senha de usuário" as UC23
+    usecase "UC24 Consultar registro de atividades" as UC24
+  }
+}
+
+U --> UC01
+U --> UC03
+U --> UC04
+U --> UC05
+U --> UC06
+U --> UC07
+U --> UC08
+U --> UC09
+U --> UC20
+U --> UC10
+U --> UC16
+C --> UC18
+C --> UC19
+
+UC21 <-- A
+UC22 <-- A
+UC23 <-- A
+UC24 <-- A
+
+C -up-|> U
+A -up-|> U
+
+UC02 .> UC01 : <<extend>>\n1º acesso
+UC17 .> UC16 : <<extend>>
+UC18 .> UC06 : <<include>>
+UC10 ..> UC11 : <<include>>
+UC10 ..> UC12 : <<include>>
+UC10 ..> UC13 : <<include>>
+UC10 ..> UC14 : <<include>>
+UC10 ..> UC15 : <<include>>
+UC07 ..> UC14 : <<include>>
+UC20 ..> UC14 : <<include>>
+@enduml

@@ -1,0 +1,49 @@
+@startuml
+!include _seq.iuml
+title Simular içamento
+
+actor "Usuário" as U
+box "Navegador (React)" #FFFBEB
+participant "Cena 3D /\nPainel de entrada" as UI
+participant "Estado do editor\n(Zustand)" as ST
+participant "Cliente API" as API
+end box
+box "Servidor (FastAPI)" #F0F9FF
+participant "POST /api/simulate" as R
+participant "ChartRepository" as CH
+participant "SimulationEngine" as ENG
+end box
+
+U -> UI : arrasta a carga / o caminhão\nou digita distância, peso, alturas
+UI -> ST : setLoad({x, z}) / setCrane(...)
+ST --> UI : re-renderiza posição, raio e ângulo
+UI -> API : simulate(modelo, configuração, cena)\n(após 40–90 ms sem novas alterações;\ncancela a requisição anterior)
+API -> R : POST /api/simulate\nAuthorization: Bearer <token>
+activate R
+R -> R : valida token (JWT, token_version)\ne dados de entrada (Pydantic)
+R -> CH : get_model(id) / get_config(model, cfg)
+CH --> R : tabela de carga normalizada
+R -> ENG : simulate(model, cfg, scene)
+activate ENG
+ENG -> ENG : raio = distância do centro de giro\nângulo de giro → setor/zona da tabela
+alt fora da área de giro (ex.: TM 130 na frente)
+  ENG --> R : status = BLOCKED + motivo
+else setor válido
+  ENG -> ENG : carga efetiva = carga + gancho + acessórios\naltura necessária do gancho
+  loop para cada comprimento de lança possível
+    ENG -> ENG : solve_boom_angle(raio, L, JIB)
+    ENG -> ENG : altura do gancho disponível
+    ENG -> ENG : lookup(): próxima linha de raio maior,\npróxima coluna de lança maior
+  end
+  ENG -> ENG : escolhe opção viável de maior capacidade
+  ENG -> ENG : utilização = carga efetiva ÷ capacidade\nclassify() → OK / NEAR / MAX / OVER
+  ENG -> ENG : capacity_map() → faixas coloridas por setor
+end
+ENG --> R : SimulationResult
+deactivate ENG
+R --> API : 200 OK (JSON)
+deactivate R
+API -> ST : setResult(resultado)
+ST --> UI : cor da carga, medidor %, anéis no chão,\nlança posicionada e vista lateral
+UI --> U : situação: Tranquilo / Próximo do limite /\nNo limite máximo / Ultrapassou / Inviável
+@enduml

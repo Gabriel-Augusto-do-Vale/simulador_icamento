@@ -1,0 +1,232 @@
+{
+ "id": "tm130",
+ "brand": "TM",
+ "manufacturer": "Luna Guindastes",
+ "name": "TM 130",
+ "description": "Guindaste hidráulico telescópico – 26.000 kgf a 5 m, alcance hidráulico 12,4 m, JIB 5,1 m (alcance 17,6 m), giro 120°.",
+ "source": "Catálogo 'Linha TM – TM 130' – Tabela de carga (com sapatas).",
+ "chart_notes": [
+  "Giro limitado a 120° (60° para cada lado do eixo traseiro do caminhão).",
+  "Zona I: 0° a 16° do eixo; Zona II: 16° a 60°.",
+  "Lança principal: capacidade por raio (4 a 12 m) lida do diagrama radial. JIB: capacidade por ângulo da lança.",
+  "O catálogo não informa o peso do gancho; o sistema usa um valor estimado e editável."
+ ],
+ "geometry": {
+  "pivot_height_m": 2.9,
+  "hook_clearance_m": 1.2,
+  "truck": {
+   "length_m": 9.5,
+   "width_m": 2.5,
+   "cab_length_m": 2.3,
+   "rotation_center_from_front_m": 3.0,
+   "outrigger_spread_m": 5.7,
+   "outrigger_front_from_front_m": 3.1,
+   "outrigger_rear_from_front_m": 9.2,
+   "superstructure_color": "#f5c518",
+   "boom_color": "#f5c518"
+  }
+ },
+ "sectors": [
+  {
+   "id": "zona_1",
+   "label": "Zona I (0°–16°)",
+   "ranges": [
+    [
+     164,
+     180
+    ],
+    [
+     -180,
+     -164
+    ]
+   ]
+  },
+  {
+   "id": "zona_2",
+   "label": "Zona II (16°–60°)",
+   "ranges": [
+    [
+     120,
+     164
+    ],
+    [
+     -164,
+     -120
+    ]
+   ]
+  }
+ ],
+ "configurations": [
+  {
+   "id": "principal",
+   "label": "Lança principal",
+   "kind": "main",
+   "hook_weight_kg": 150,
+   "hook_weight_note": "Peso do gancho ESTIMADO (não consta no catálogo TM 130) – confirme com o fabricante e ajuste no projeto.",
+   "boom": {
+    "min_length_m": 5.9,
+    "max_length_m": 12.4,
+    "discrete_lengths": false,
+    "max_angle_deg": 70
+   },
+   "jib": null,
+   "tables": {
+    "zona_1": {
+     "axis": "radius",
+     "keys": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "columns": [
+      {
+       "boom_length_m": null,
+       "parts_of_line": null,
+       "values": [
+        26000,
+        26000,
+        21600,
+        18500,
+        16000,
+        11000,
+        10000,
+        8800,
+        8100
+       ]
+      }
+     ]
+    },
+    "zona_2": {
+     "axis": "radius",
+     "keys": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "columns": [
+      {
+       "boom_length_m": null,
+       "parts_of_line": null,
+       "values": [
+        20400,
+        16300,
+        13300,
+        11200,
+        7700,
+        6100,
+        5100,
+        4500,
+        4000
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "jib",
+   "label": "Lança JIB 5,1 m",
+   "kind": "jib",
+   "hook_weight_kg": 50,
+   "hook_weight_note": "Peso do gancho da JIB ESTIMADO (não consta no catálogo TM 130) – confirme com o fabricante.",
+   "boom": {
+    "min_length_m": 12.4,
+    "max_length_m": 12.4,
+    "discrete_lengths": true,
+    "max_angle_deg": 70
+   },
+   "jib": {
+    "length_m": 5.1,
+    "offset_deg": 0
+   },
+   "tables": {
+    "zona_1": {
+     "axis": "angle",
+     "keys": [
+      0,
+      10,
+      20,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70
+     ],
+     "columns": [
+      {
+       "boom_length_m": null,
+       "parts_of_line": 1,
+       "values": [
+        3000,
+        3100,
+        3200,
+        3300,
+        3500,
+        3800,
+        3800,
+        3800,
+        3800,
+        3800,
+        3800,
+        3800
+       ]
+      }
+     ]
+    },
+    "zona_2": {
+     "axis": "angle",
+     "keys": [
+      0,
+      10,
+      20,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70
+     ],
+     "columns": [
+      {
+       "boom_length_m": null,
+       "parts_of_line": 1,
+       "values": [
+        2100,
+        2150,
+        2200,
+        2300,
+        2550,
+        2700,
+        2900,
+        3300,
+        3500,
+        3700,
+        3800,
+        3800
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

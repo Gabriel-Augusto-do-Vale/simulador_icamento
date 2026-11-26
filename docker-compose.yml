@@ -1,0 +1,71 @@
+# Simulador de Içamento — implantação com Docker Compose.
+#  * web (nginx): borda do sistema — HTTPS exclusivo com TLS 1.3, firewall de aplicação (WAF) e arquivos do React;
+#  * api (FastAPI): motor de cálculo e regras de acesso;
+#  * db (PostgreSQL): em rede INTERNA, sem porta publicada; só a API o alcança.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-guindaste}
+      POSTGRES_USER: ${POSTGRES_USER:-guindaste}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      APP_DB_USER: ${APP_DB_USER:-simulador_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD no .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro   # cria o papel de menor privilégio da API
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [interna]
+    # sem "ports": o banco não é publicado fora da sub-rede privada
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY no .env}
+      # em execução, a API usa o papel de menor privilégio...
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-simulador_app}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-guindaste}
+      APP_DB_ROLE: ${APP_DB_USER:-simulador_app}
+      # ...e o dono do banco só na inicialização (criar tabelas, cadastrar tabelas de carga, conceder privilégios)
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-guindaste}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-guindaste}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      SIGNING_KEY_FILE: ${SIGNING_KEY_FILE:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@empresa.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no .env}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      COOKIE_SECURE: "true"
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+    networks: [interna, borda]
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      PUBLIC_HTTPS_PORT: ${HTTPS_PORT:-8443}
+      TLS_HOSTNAME: ${TLS_HOSTNAME:-localhost}
+    volumes:
+      - ./certs:/etc/nginx/certs   # certificado real (servidor.crt / servidor.key) ou autoassinado gerado na 1ª vez
+    ports:
+      - "${HTTP_PORT:-8080}:80"     # só redireciona para HTTPS
+      - "${HTTPS_PORT:-8443}:443"
+    networks: [borda]
+
+networks:
+  interna:
+    internal: true   # sub-rede privada: sem saída para a internet e sem acesso de fora
+  borda: {}
+
+volumes:
+  dbdata:

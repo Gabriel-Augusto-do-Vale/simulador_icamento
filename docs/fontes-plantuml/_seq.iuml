@@ -1,0 +1,15 @@
+!include _estilo.iuml
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam ParticipantBackgroundColor #F8FAFC
+skinparam ParticipantBorderColor #475569
+skinparam ActorBackgroundColor #FDE68A
+skinparam ActorBorderColor #0F172A
+skinparam DatabaseBackgroundColor #E0F2FE
+skinparam DatabaseBorderColor #0369A1
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #64748B
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #CBD5E1
+skinparam SequenceDividerBackgroundColor #F1F5F9
+autonumber "<b>0."

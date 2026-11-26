@@ -1,0 +1,12 @@
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ArrowFontSize 11
+skinparam backgroundColor #FFFFFF
+skinparam titleFontSize 15
+skinparam titleFontStyle bold
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #D97706
+skinparam NoteFontSize 11

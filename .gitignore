@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+node_modules/
+dist/
+backend/tests/test.sqlite3
+.pytest_cache/
+desktop/build/
+desktop/dist/
+desktop/.venv-exe/
+certs/

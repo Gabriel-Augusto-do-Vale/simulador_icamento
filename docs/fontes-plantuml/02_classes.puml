@@ -1,0 +1,218 @@
+@startuml
+!include _estilo.iuml
+skinparam classBackgroundColor #F8FAFC
+skinparam classBorderColor #475569
+skinparam classHeaderBackgroundColor #FDE68A
+skinparam classAttributeFontSize 11
+skinparam classFontStyle bold
+skinparam packageBorderColor #94A3B8
+skinparam packageFontStyle bold
+skinparam stereotypeCBackgroundColor #FCD34D
+skinparam linetype ortho
+hide empty members
+set namespaceSeparator none
+
+package "Persistência e acesso (PostgreSQL)" {
+  enum Role <<enum>> {
+    ADMIN
+    USER
+  }
+  enum Permission <<enum>> {
+    VIEW
+    EDIT
+  }
+  class User <<entity>> {
+    - id: UUID
+    - email: str
+    - name: str
+    - password_hash: str  {Argon2id}
+    - role: Role
+    - is_active: bool
+    - must_change_password: bool
+    - token_version: int
+    - failed_logins: int
+    - locked_until: datetime
+    - last_login_at: datetime
+  }
+  class RefreshToken <<entity>> {
+    - id: UUID
+    - token_hash: str  {SHA-256}
+    - expires_at: datetime
+    - revoked_at: datetime
+    - user_agent: str
+  }
+  class Project <<entity>> {
+    - id: UUID
+    - name: str
+    - description: str
+    - crane_model_id: str
+    - config_id: str
+    - scene: Scene  {JSON}
+    - result_summary: dict  {JSON}
+    - version: int
+    - created_at / updated_at: datetime
+  }
+  class ProjectShare <<entity>> {
+    - permission: Permission
+    - created_at: datetime
+  }
+  class AuditLog <<entity>> {
+    - id: int
+    - action: str
+    - target: str
+    - ip: str
+    - details: dict
+    - created_at: datetime
+  }
+}
+
+package "Domínio de cálculo" {
+  class Scene <<value object>> {
+    + crane_x, crane_z: float
+    + crane_heading_deg: float
+    + crane_base_elevation_m: float
+    + load_x, load_z: float
+    + load_weight_kg: float
+    + rigging_weight_kg: float
+    + hook_weight_kg: float [0..1]
+    + load_height_m: float
+    + load_ground_elevation_m: float
+    + lift_height_m: float
+    + rigging_height_m: float
+    + boom_mode: BoomMode
+    + boom_length_m: float [0..1]
+  }
+  enum BoomMode <<enum>> {
+    AUTO
+    MANUAL
+  }
+  class CraneModel <<tabela JSON>> {
+    + id: str
+    + brand: str  {MD | TM}
+    + name: str
+    + manufacturer: str
+    + pivot_height_m: float
+    + hook_clearance_m: float
+    + chart_notes: str[*]
+  }
+  class Sector {
+    + id: str
+    + label: str
+    + ranges: [float, float][*]
+    + contains(angle): bool
+  }
+  class BoomConfiguration {
+    + id: str
+    + label: str
+    + kind: {main | jib}
+    + hook_weight_kg: float
+    + min_length_m / max_length_m: float
+    + discrete_lengths: bool
+    + max_angle_deg: float
+    + jib_length_m: float [0..1]
+    + jib_offset_deg: float [0..1]
+  }
+  class LoadChart {
+    + axis: {radius | angle}
+    + keys: float[*]
+    + column_for(boom_length): TableColumn
+    + lookup(column, radius, angle): (float, float)
+  }
+  class TableColumn {
+    + boom_length_m: float [0..1]
+    + parts_of_line: int [0..1]
+    + values: float[*]  {vazio = não permitido}
+  }
+  enum LoadStatus <<enum>> {
+    OK  (< 75%)
+    NEAR (75–90%)
+    MAX (90–100%)
+    OVER (> 100%)
+    BLOCKED
+  }
+  class SimulationResult <<value object>> {
+    + status: LoadStatus
+    + radius_m: float
+    + slew_angle_deg: float
+    + effective_load_kg: float
+    + capacity_kg: float [0..1]
+    + utilization: float [0..1]
+    + margin_kg / max_payload_kg: float
+    + boom_length_m / boom_angle_deg: float
+    + tip_height_m: float
+    + hook_height_available_m: float
+    + required_hook_height_m: float
+    + reasons: str[*]
+    + notes: str[*]
+  }
+  class CapacityBand {
+    + r_inner / r_outer: float
+    + capacity_kg: float
+    + status: LoadStatus
+  }
+}
+
+package "Serviços (backend FastAPI)" {
+  class SimulationEngine <<service>> {
+    + simulate(model, cfg, scene): SimulationResult
+    + evaluate(model, cfg, sector, radius, hook_h): candidato
+    + solve_boom_angle(radius, boom, jib, offset, max): float
+    + capacity_map(...): CapacityBand[*]
+    + classify(utilization): LoadStatus
+  }
+  class ChartRepository <<service>> {
+    + load_models(): CraneModel[*]
+    + get_model(id): CraneModel
+    + get_config(model, id): BoomConfiguration
+  }
+  class AuthService <<service>> {
+    + login(email, senha): TokenPair
+    + refresh(cookie): TokenPair
+    + logout()
+    + change_password(atual, nova)
+  }
+  class ProjectService <<service>> {
+    + list(scope, q)
+    + create / get / update / delete
+    + duplicate(id)
+    + share(id, email, permission)
+    + load_with_access(id, user, need)
+  }
+  class ReportGenerator <<service>> {
+    + build_report(project, result, snapshot): PDF
+  }
+}
+
+User "1" *-- "0..*" RefreshToken
+User "1" -- "0..*" Project : dono >
+Project "1" *-- "0..*" ProjectShare
+ProjectShare "0..*" --> "1" User : convidado >
+ProjectShare ..> Permission
+User ..> Role
+AuditLog "0..*" --> "0..1" User : autor >
+
+Project "1" *-- "1" Scene
+Project "0..*" --> "1" CraneModel
+Project "0..*" --> "1" BoomConfiguration
+Scene ..> BoomMode
+
+CraneModel "1" *-- "1..*" Sector
+CraneModel "1" *-- "1..*" BoomConfiguration
+BoomConfiguration "1" *-- "1..*" LoadChart : uma por setor >
+LoadChart "1" *-- "1..*" TableColumn
+LoadChart "0..*" --> "1" Sector
+
+SimulationResult "1" *-- "0..*" CapacityBand : mapa >
+SimulationResult ..> LoadStatus
+
+SimulationEngine ..> Scene : lê
+SimulationEngine ..> CraneModel
+SimulationEngine ..> SimulationResult : cria
+SimulationEngine --> ChartRepository
+ProjectService --> SimulationEngine : resumo ao salvar
+ProjectService ..> Project
+ProjectService ..> AuditLog : registra
+AuthService ..> User
+AuthService ..> RefreshToken
+ReportGenerator --> SimulationEngine
+@enduml

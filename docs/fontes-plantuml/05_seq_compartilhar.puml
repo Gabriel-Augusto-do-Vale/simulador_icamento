@@ -1,0 +1,45 @@
+@startuml
+!include _seq.iuml
+title Compartilhar projeto
+
+actor "Dono do projeto" as D
+participant "Diálogo\nCompartilhar" as UI
+participant "ProjectService\n(/api/projects)" as PS
+database "PostgreSQL" as DB
+actor "Usuário convidado" as C
+participant "Lista / Editor\n(React)" as UI2
+
+D -> UI : informa e-mail + permissão\n("Pode ver" ou "Pode editar")
+UI -> PS : POST /projects/{id}/shares {email, permission}
+activate PS
+PS -> PS : load_with_access(id, usuário, need="owner")
+alt não é o dono
+  PS --> UI : 403 "Apenas o dono do projeto pode fazer isso"
+else é o dono
+  PS -> DB : busca usuário ATIVO pelo e-mail exato
+  alt e-mail não encontrado
+    PS --> UI : 404 "Nenhum usuário ativo com este e-mail"
+  else encontrado
+    PS -> DB : cria ou atualiza ProjectShare(projeto, usuário, permissão)
+    PS -> DB : AuditLog "projeto_compartilhado"
+    PS --> UI : 201 ShareOut
+    deactivate PS
+    UI --> D : pessoa aparece em "Pessoas com acesso"
+  end
+end
+
+== Mais tarde ==
+C -> UI2 : aba "Compartilhados comigo"
+UI2 -> PS : GET /projects?scope=shared
+PS -> DB : projetos com ProjectShare do usuário
+PS --> UI2 : lista (dono, permissão, situação)
+C -> UI2 : abre o projeto
+UI2 -> PS : GET /projects/{id}
+PS -> PS : load_with_access(need="view")\n(sem acesso → 404: não revela que existe)
+PS --> UI2 : projeto + my_permission
+alt permissão = view
+  UI2 --> C : editor em "Somente visualização"\n(campos e arraste bloqueados)
+else permissão = edit
+  UI2 --> C : editor liberado (sem excluir/compartilhar)
+end
+@enduml

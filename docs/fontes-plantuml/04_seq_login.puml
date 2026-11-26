@@ -1,0 +1,58 @@
+@startuml
+!include _seq.iuml
+title Login e renovação de sessão
+
+actor "Usuário" as U
+participant "Tela de login\n(React)" as UI
+participant "Cliente API" as API
+participant "nginx" as NG
+participant "AuthService\n(/api/auth)" as AUTH
+database "PostgreSQL" as DB
+
+== Login ==
+U -> UI : e-mail e senha
+UI -> API : login(email, senha)
+API -> NG : POST /api/auth/login
+NG -> NG : limite por IP (10/min)
+NG -> AUTH : encaminha
+activate AUTH
+AUTH -> AUTH : RateLimiter.hit(IP)
+AUTH -> DB : busca usuário por e-mail
+DB --> AUTH : User
+alt conta bloqueada (locked_until no futuro)
+  AUTH --> UI : 423 "Conta temporariamente bloqueada"
+else senha inválida ou usuário inativo
+  AUTH -> AUTH : verify_password (Argon2id)\n(tempo constante mesmo sem usuário)
+  AUTH -> DB : failed_logins + 1\n(5 falhas → bloqueia 15 min) + AuditLog
+  AUTH --> UI : 401 "E-mail ou senha inválidos"
+else credenciais válidas
+  AUTH -> DB : zera falhas, grava last_login_at
+  AUTH -> DB : grava RefreshToken (somente o hash SHA-256)
+  AUTH --> API : 200 {access_token (JWT 15 min), user}\nSet-Cookie: rt=...; HttpOnly; Secure; SameSite=Strict
+  deactivate AUTH
+  API -> API : guarda access_token só em memória
+  alt must_change_password = true
+    UI --> U : redireciona para "Crie sua senha"
+  else
+    UI --> U : lista de projetos
+  end
+end
+
+== Renovação automática (token de acesso expirado) ==
+API -> NG : GET /api/projects (token expirado)
+NG --> API : 401
+API -> AUTH : POST /api/auth/refresh (cookie rt enviado pelo navegador)
+activate AUTH
+AUTH -> DB : busca RefreshToken pelo hash
+alt token já utilizado (revogado)
+  AUTH -> DB : revoga TODAS as sessões do usuário\n+ AuditLog "refresh_reutilizado"
+  AUTH --> API : 401
+  API --> U : volta para o login
+else token válido
+  AUTH -> DB : revoga o token atual (rotação)\ne grava um novo
+  AUTH --> API : 200 novo access_token + novo cookie
+  deactivate AUTH
+  API -> NG : repete GET /api/projects
+  NG --> API : 200 projetos
+end
+@enduml

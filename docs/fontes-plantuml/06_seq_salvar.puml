@@ -1,0 +1,32 @@
+@startuml
+!include _seq.iuml
+title Salvar projeto (com controle de versão)
+
+actor "Usuário\n(dono ou editor)" as U
+participant "Editor\n(React)" as UI
+participant "ProjectService\n(PUT /api/projects/{id})" as PS
+participant "SimulationEngine" as ENG
+database "PostgreSQL" as DB
+
+U -> UI : clica "Salvar" ou Ctrl+S
+UI -> PS : PUT {version: N, nome, modelo,\nconfiguração, cena}
+activate PS
+PS -> PS : load_with_access(need="edit")
+alt somente leitura
+  PS --> UI : 403 "Você não tem permissão..."
+else pode editar
+  PS -> DB : lê versão atual do projeto
+  alt versão no banco ≠ N (outra pessoa salvou antes)
+    PS --> UI : 409 "Alterado por <nome> enquanto você editava"
+    UI --> U : aviso: recarregar versão mais recente\nou continuar editando
+  else versão = N
+    PS -> ENG : simulate(cena, with_map=false)
+    ENG --> PS : resultado
+    PS -> DB : grava cena + resumo (status, % utilização)\nversion = N + 1, updated_by, updated_at
+    PS -> DB : AuditLog "projeto_salvo"
+    PS --> UI : 200 projeto (version N + 1)
+    deactivate PS
+    UI --> U : "Salvo" — cartão da lista atualiza cor e %
+  end
+end
+@enduml
